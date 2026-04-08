@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Projets PRDTS</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        /* Stats */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        /* Controls */
+        .controls {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #dee2e6;
+        }
+
+        .btn-danger {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .btn-danger:hover {
+            background: #f5c6cb;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        /* Filters */
+        .filters {
+            padding: 20px;
+            background: white;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            font-size: 13px;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        input, select {
+            padding: 10px 12px;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Form Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            width: 95%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-actions button {
+            flex: 1;
+        }
+
+        /* Projects List */
+        .projects-section {
+            padding: 20px;
+        }
+
+        .projects-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .project-card {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .project-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            border-color: #667eea;
+        }
+
+        .project-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .project-commune {
+            font-size: 15px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .project-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-sector {
+            background: #e7f3ff;
+            color: #0066cc;
+        }
+
+        .badge-year {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .project-title {
+            font-size: 14px;
+            color: #333;
+            margin: 10px 0;
+            line-height: 1.5;
+        }
+
+        .project-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            font-size: 12px;
+            margin: 12px 0;
+            padding: 12px 0;
+            border-top: 1px solid #e9ecef;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .detail-item {
+            color: #6c757d;
+        }
+
+        .detail-item strong {
+            color: #333;
+            display: block;
+            margin-top: 3px;
+        }
+
+        .project-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .status-select {
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .status-attente {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-color: #1976d2;
+        }
+
+        .status-cours {
+            background: #fff3e0;
+            color: #f57c00;
+            border-color: #f57c00;
+        }
+
+        .status-partiel {
+            background: #fce4ec;
+            color: #c2185b;
+            border-color: #c2185b;
+        }
+
+        .status-complete {
+            background: #e8f5e9;
+            color: #388e3c;
+            border-color: #388e3c;
+        }
+
+        .status-suspendu {
+            background: #f3e5f5;
+            color: #7b1fa2;
+            border-color: #7b1fa2;
+        }
+
+        .project-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .project-actions button {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6c757d;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .filters {
+                grid-template-columns: 1fr;
+            }
+
+            .project-header {
+                flex-direction: column;
+            }
+
+            .project-footer {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .status-select {
+                width: 100%;
+            }
+
+            .project-actions {
+                width: 100%;
+            }
+
+            .project-actions button {
+                flex: 1;
+            }
+
+            .modal-content {
+                width: 98%;
+                margin: 10px;
+            }
+        }
+
+        .footer-info {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            font-size: 12px;
+            color: #6c757d;
+            border-top: 1px solid #e9ecef;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>📋 Gestion des Projets PRDTS</h1>
+            <p>Programme de Réduction des Disparités Territoriales et Sociales</p>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label">Total Projets</div>
+                <div class="stat-value" id="totalStats">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Complétés</div>
+                <div class="stat-value" id="completedStats" style="color: #28a745;">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">En cours</div>
+                <div class="stat-value" id="inProgressStats" style="color: #ffc107;">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Communes</div>
+                <div class="stat-value" id="communesStats" style="color: #17a2b8;">0</div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn-primary" onclick="openAddForm()">➕ Ajouter Projet</button>
+            <button class="btn-secondary" onclick="exportAllExcel()">📊 Exporter Tout</button>
+            <button class="btn-secondary" id="exportFilterBtn" style="display:none;" onclick="exportFilteredExcel()">📥 Exporter Filtrés</button>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <div class="filter-group">
+                <label>Rechercher</label>
+                <input type="text" id="searchInput" placeholder="Intitulé ou secteur..." onkeyup="filterProjects()">
+            </div>
+            <div class="filter-group">
+                <label>Filtrer par Commune</label>
+                <select id="communeFilter" onchange="filterProjects()">
+                    <option value="">Toutes les communes</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Projects Section -->
+        <div class="projects-section">
+            <div class="projects-title">Projets (<span id="projectCount">0</span>)</div>
+            <div id="projectsList"></div>
+        </div>
+
+        <div class="footer-info">
+            💾 Les données sont sauvegardées automatiquement dans votre appareil
+        </div>
+    </div>
+
+    <!-- Modal Form -->
+    <div class="modal" id="formModal">
+        <div class="modal-content">
+            <div class="modal-header" id="formTitle">➕ Ajouter un nouveau projet</div>
+            <form id="projectForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Commune *</label>
+                        <input type="text" id="commune" placeholder="Nom de la commune" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Secteur *</label>
+                        <select id="secteur" required>
+                            <option value="">Sélectionner...</option>
+                            <option value="Education">Education</option>
+                            <option value="Santé">Santé</option>
+                            <option value="Routes">Routes</option>
+                            <option value="Eau">Eau</option>
+                            <option value="Électricité">Électricité</option>
+                            <option value="Environnement">Environnement</option>
+                            <option value="Agriculture">Agriculture</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Année</label>
+                        <input type="number" id="annee" value="2025">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Intitulé du projet *</label>
+                    <input type="text" id="intitule" placeholder="Description du projet" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Maître d'ouvrage</label>
+                        <input type="text" id="maitre_ouvrage" placeholder="Ex: Province de Taourirt">
+                    </div>
+                    <div class="form-group">
+                        <label>Financement</label>
+                        <input type="text" id="financement" placeholder="Ex: INDH, FDRZM">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Coût (DH)</label>
+                        <input type="text" id="cout" placeholder="Coût du projet">
+                    </div>
+                    <div class="form-group">
+                        <label>Statut</label>
+                        <select id="statut">
+                            <option value="En attente">En attente</option>
+                            <option value="En cours">En cours</option>
+                            <option value="Partiellement complété">Partiellement complété</option>
+                            <option value="Complété">Complété</option>
+                            <option value="Suspendu">Suspendu</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="submit" class="btn-primary" id="submitBtn">✅ Ajouter</button>
+                    <button type="button" class="btn-secondary" onclick="closeModal()">❌ Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let projects = [];
+        let editingId = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProjects();
+            updateStats();
+            renderProjects();
+            updateCommuneFilter();
+        });
+
+        // Load from localStorage
+        function loadProjects() {
+            const saved = localStorage.getItem('projets_db');
+            if (saved) {
+                projects = JSON.parse(saved);
+            } else {
+                // Initial data
+                projects = [
+                    { id: 1, commune: 'Ahl Oued Za', intitule: 'Achat minibus transport scolaire', secteur: 'Education', annee: 2017, maitre_ouvrage: 'Province Taourirt', financement: 'INDH', cout: '1,942,989', statut: 'Complété' },
+                    { id: 2, commune: 'Sidi Lahcen', intitule: 'Acquisition minibus transport', secteur: 'Education', annee: 2017, maitre_ouvrage: 'Province Taourirt', financement: 'INDH', cout: '1,850,000', statut: 'Complété' },
+                    { id: 3, commune: 'Ahl Oued Za', intitule: 'Véhicule tout terrain - unité mobile', secteur: 'Santé', annee: 2017, maitre_ouvrage: 'Province Taourirt', financement: 'INDH', cout: '2,831,588', statut: 'Complété' },
+                    { id: 4, commune: 'Sidi Ali Belkacem', intitule: 'Aménagement piste 2.37 km', secteur: 'Routes', annee: 2017, maitre_ouvrage: 'DPA Taourirt', financement: 'FDRZM', cout: '1,600,000', statut: 'Complété' },
+                    { id: 5, commune: 'Tancherfi', intitule: 'Aménagement piste 4.33 km', secteur: 'Routes', annee: 2017, maitre_ouvrage: 'DPA Taourirt', financement: 'FDRZM', cout: '2,969,000', statut: 'Complété' }
+                ];
+                saveProjects();
+            }
+        }
+
+        // Save to localStorage
+        function saveProjects() {
+            localStorage.setItem('projets_db', JSON.stringify(projects));
+        }
+
+        // Update stats
+        function updateStats() {
+            document.getElementById('totalStats').textContent = projects.length;
+            document.getElementById('completedStats').textContent = projects.filter(p => p.statut === 'Complété').length;
+            document.getElementById('inProgressStats').textContent = projects.filter(p => p.statut === 'En cours').length;
+            
+            const communes = [...new Set(projects.map(p => p.commune))];
+            document.getElementById('communesStats').textContent = communes.length;
+        }
+
+        // Update commune filter
+        function updateCommuneFilter() {
+            const communes = [...new Set(projects.map(p => p.commune))].sort();
+            const filter = document.getElementById('communeFilter');
+            const selected = filter.value;
+            filter.innerHTML = '<option value="">Toutes les communes</option>';
+            communes.forEach(c => {
+                const option = document.createElement('option');
+                option.value = c;
+                option.textContent = c;
+                filter.appendChild(option);
+            });
+            filter.value = selected;
+        }
+
+        // Filter projects
+        function filterProjects() {
+            const commune = document.getElementById('communeFilter').value;
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            
+            let filtered = projects;
+            if (commune) {
+                filtered = filtered.filter(p => p.commune === commune);
+                document.getElementById('exportFilterBtn').style.display = 'block';
+            } else {
+                document.getElementById('exportFilterBtn').style.display = 'none';
+            }
+            
+            if (search) {
+                filtered = filtered.filter(p => 
+                    p.intitule.toLowerCase().includes(search) || 
+                    p.secteur.toLowerCase().includes(search)
+                );
+            }
+            
+            renderProjects(filtered);
+        }
+
+        // Render projects
+        function renderProjects(list = projects) {
+            const container = document.getElementById('projectsList');
+            document.getElementById('projectCount').textContent = list.length;
+
+            if (list.length === 0) {
+                container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📭</div><p>Aucun projet trouvé</p></div>';
+                return;
+            }
+
+            container.innerHTML = list.map(p => `
+                <div class="project-card">
+                    <div class="project-header">
+                        <div>
+                            <div class="project-commune">📍 ${p.commune}</div>
+                            <div class="project-badges">
+                                <span class="badge badge-sector">${p.secteur}</span>
+                                <span class="badge badge-year">${p.annee}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="project-title">${p.intitule}</div>
+                    <div class="project-details">
+                        <div class="detail-item">
+                            Maître d'ouvrage<br>
+                            <strong>${p.maitre_ouvrage || '-'}</strong>
+                        </div>
+                        <div class="detail-item">
+                            Financement<br>
+                            <strong>${p.financement || '-'}</strong>
+                        </div>
+                        <div class="detail-item">
+                            Coût<br>
+                            <strong>${p.cout || '-'} DH</strong>
+                        </div>
+                    </div>
+                    <div class="project-footer">
+                        <select class="status-select status-${p.statut.replace(/\s+/g, '').toLowerCase()}" onchange="changeStatus(${p.id}, this.value)">
+                            <option value="En attente" ${p.statut === 'En attente' ? 'selected' : ''}>En attente</option>
+                            <option value="En cours" ${p.statut === 'En cours' ? 'selected' : ''}>En cours</option>
+                            <option value="Partiellement complété" ${p.statut === 'Partiellement complété' ? 'selected' : ''}>Partiellement complété</option>
+                            <option value="Complété" ${p.statut === 'Complété' ? 'selected' : ''}>Complété</option>
+                            <option value="Suspendu" ${p.statut === 'Suspendu' ? 'selected' : ''}>Suspendu</option>
+                        </select>
+                        <div class="project-actions">
+                            <button class="btn-secondary btn-small" onclick="openEditForm(${p.id})">✏️ Modifier</button>
+                            <button class="btn-danger btn-small" onclick="deleteProject(${p.id})">🗑️ Supprimer</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Change status
+        function changeStatus(id, status) {
+            const project = projects.find(p => p.id === id);
+            if (project) {
+                project.statut = status;
+                saveProjects();
+                updateStats();
+            }
+        }
+
+        // Open form
+        function openAddForm() {
+            editingId = null;
+            document.getElementById('formTitle').textContent = '➕ Ajouter un nouveau projet';
+            document.getElementById('submitBtn').textContent = '✅ Ajouter';
+            document.getElementById('projectForm').reset();
+            document.getElementById('annee').value = new Date().getFullYear();
+            document.getElementById('formModal').classList.add('active');
+        }
+
+        // Open edit form
+        function openEditForm(id) {
+            const project = projects.find(p => p.id === id);
+            if (!project) return;
+
+            editingId = id;
+            document.getElementById('formTitle').textContent = '✏️ Modifier le projet';
+            document.getElementById('submitBtn').textContent = '💾 Mettre à jour';
+            
+            document.getElementById('commune').value = project.commune;
+            document.getElementById('secteur').value = project.secteur;
+            document.getElementById('annee').value = project.annee;
+            document.getElementById('intitule').value = project.intitule;
+            document.getElementById('maitre_ouvrage').value = project.maitre_ouvrage;
+            document.getElementById('financement').value = project.financement;
+            document.getElementById('cout').value = project.cout;
+            document.getElementById('statut').value = project.statut;
+            
+            document.getElementById('formModal').classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('formModal').classList.remove('active');
+            editingId = null;
+        }
+
+        // Submit form
+        document.getElementById('projectForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const formData = {
+                commune: document.getElementById('commune').value,
+                intitule: document.getElementById('intitule').value,
+                secteur: document.getElementById('secteur').value,
+                annee: parseInt(document.getElementById('annee').value),
+                maitre_ouvrage: document.getElementById('maitre_ouvrage').value,
+                financement: document.getElementById('financement').value,
+                cout: document.getElementById('cout').value,
+                statut: document.getElementById('statut').value
+            };
+
+            if (editingId) {
+                // Update
+                const project = projects.find(p => p.id === editingId);
+                if (project) {
+                    Object.assign(project, formData);
+                }
+            } else {
+                // Add
+                const newProject = {
+                    id: Math.max(...projects.map(p => p.id), 0) + 1,
+                    ...formData
+                };
+                projects.push(newProject);
+            }
+
+            saveProjects();
+            updateStats();
+            updateCommuneFilter();
+            filterProjects();
+            closeModal();
+        });
+
+        // Delete project
+        function deleteProject(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce projet?')) {
+                projects = projects.filter(p => p.id !== id);
+                saveProjects();
+                updateStats();
+                updateCommuneFilter();
+                filterProjects();
+            }
+        }
+
+        // Export to Excel
+        function exportAllExcel() {
+            const data = projects.map(p => ({
+                'Commune': p.commune,
+                'Intitulé': p.intitule,
+                'Secteur': p.secteur,
+                'Année': p.annee,
+                'Maître d\'ouvrage': p.maitre_ouvrage,
+                'Financement': p.financement,
+                'Coût': p.cout,
+                'Statut': p.statut
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Projets');
+            XLSX.writeFile(wb, 'tous_projets.xlsx');
+        }
+
+        // Export filtered to Excel
+        function exportFilteredExcel() {
+            const commune = document.getElementById('communeFilter').value;
+            const filtered = projects.filter(p => p.commune === commune);
+            
+            const data = filtered.map(p => ({
+                'Commune': p.commune,
+                'Intitulé': p.intitule,
+                'Secteur': p.secteur,
+                'Année': p.annee,
+                'Maître d\'ouvrage': p.maitre_ouvrage,
+                'Financement': p.financement,
+                'Coût': p.cout,
+                'Statut': p.statut
+            }));
+
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, `Projets_${commune}`);
+            XLSX.writeFile(wb, `projets_${commune}.xlsx`);
+        }
+
+        // Close modal on background click
+        document.getElementById('formModal').addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+    </script>
+</body>
+</html>
